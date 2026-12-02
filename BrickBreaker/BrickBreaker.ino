@@ -14,7 +14,15 @@
     Optional: potentiometer wiper -> GPIO 34 (ends to 3V3 / GND)
     Optional: passive buzzer      -> GPIO 25 and GND
 
-  Controls:
+  ONE_BUTTON mode (default): uses only the BOOT button on the ESP32 board,
+  so you don't need to wire any buttons. (The board's EN button is the reset
+  line, so a program can't read it.)
+    Hold BOOT    -> paddle moves right
+    Release BOOT -> paddle moves left
+    Tap BOOT to start / launch the ball. Pause isn't available in this mode.
+  Set ONE_BUTTON to 0 to use the two external buttons below instead.
+
+  Controls (two-button mode):
     LEFT / RIGHT move the paddle (or turn the pot if USE_POT is 1).
     Press either button to launch the ball / start / continue.
     Hold both buttons for 1 second to pause / unpause.
@@ -31,6 +39,8 @@
 // ---------------------------------------------------------------- config ---
 #define PIN_SDA        21
 #define PIN_SCL        22
+#define ONE_BUTTON     1      // 1 = play with the on-board BOOT button only
+#define PIN_BOOT       0      // BOOT button on ESP32 DevKit boards
 #define PIN_LEFT       32
 #define PIN_RIGHT      33
 #define PIN_POT        34
@@ -151,6 +161,15 @@ static bool prevAny;
 static uint32_t bothHeldTicks;
 
 static void readInput() {
+#if ONE_BUTTON
+  bool held = digitalRead(PIN_BOOT) == LOW;
+  rightHeld = held;
+  leftHeld = !held;
+  anyPressed = held && !prevAny;
+  prevAny = held;
+  pauseCombo = false;
+  return;
+#endif
   leftHeld = digitalRead(PIN_LEFT) == LOW;
   rightHeld = digitalRead(PIN_RIGHT) == LOW;
   bool any = leftHeld || rightHeld;
@@ -401,7 +420,8 @@ static void update() {
       // Launch on a fresh press (ignore the press that started the game),
       // or automatically after 3 seconds.
       if ((anyPressed && stateTicks > 10) || stateTicks > 180) {
-        float dir = leftHeld ? -0.45f : rightHeld ? 0.45f : (random(2) ? 0.35f : -0.35f);
+        float dir = ONE_BUTTON ? (random(2) ? 0.35f : -0.35f)
+                  : leftHeld ? -0.45f : rightHeld ? 0.45f : (random(2) ? 0.35f : -0.35f);
         setVelocity(b, dir, ballSpeed);
         enterState(ST_PLAY);
       }
@@ -619,6 +639,7 @@ static void render() {
 
 // ---------------------------------------------------------------- arduino ---
 void setup() {
+  pinMode(PIN_BOOT, INPUT_PULLUP);
   pinMode(PIN_LEFT, INPUT_PULLUP);
   pinMode(PIN_RIGHT, INPUT_PULLUP);
 #if USE_POT

@@ -3,6 +3,21 @@
 A brick breaker game for an ESP32 and the 1.3" 128x64 I2C OLED module
 (blue board, "IIC ADDRESS SELECT 0x78/0x7A", NFP1315-45AY panel, **SH1106** controller).
 
+## Controls: the BOOT button only (default)
+
+You can play using only the **BOOT** button on the ESP32 board, with no extra wiring:
+
+- Hold BOOT: the paddle moves right.
+- Release BOOT: the paddle moves left.
+- Tap BOOT to start a game and launch the ball.
+
+The other onboard button, **EN**, resets the chip, so the game can't use it.
+For proper left and right buttons (and pause), set `ONE_BUTTON 0` and wire
+two buttons as shown below.
+
+Don't hold BOOT while you power on or reset the board. If you do, the board
+starts in firmware-download mode instead of running the game.
+
 ## Wiring
 
 | From              | ESP32 pin |
@@ -11,8 +26,8 @@ A brick breaker game for an ESP32 and the 1.3" 128x64 I2C OLED module
 | OLED GND          | GND       |
 | OLED SCL          | GPIO 22   |
 | OLED SDA          | GPIO 21   |
-| LEFT button       | GPIO 32 → button → GND |
-| RIGHT button      | GPIO 33 → button → GND |
+| LEFT button (if `ONE_BUTTON 0`)      | GPIO 32 → button → GND |
+| RIGHT button (if `ONE_BUTTON 0`)     | GPIO 33 → button → GND |
 | Buzzer (optional) | GPIO 25 → passive buzzer → GND |
 | Pot (optional)    | wiper → GPIO 34, ends to 3V3 and GND |
 
